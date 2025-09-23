@@ -16,22 +16,23 @@ namespace lab_1
 
     public partial class TripForm : Form
     {
-        private Trip trip;
-        private Button addExpenseButton;
-        private Button displayDetailsButton;
+        private Trip trip;                          // Текущая поездка (данные и логика)
+        private Button addExpenseButton;            // Кнопка добавления расхода
+        private Button displayDetailsButton;        // Кнопка показа сводки по поездке
 
         public TripForm(Trip trip)
         {
             InitializeComponent();
-            this.trip = trip;
+            this.trip = trip;                       // Сохраняем ссылку на модель поездки
             this.Text = "Управление путешествием";
             this.Width = 310;
             this.Height = 230;
 
-            CreateControls();
+            CreateControls();                       // Создаём и размещаем элементы интерфейса
 
-            var upcoming = trip.Tasks.Where(t => t.IsUpcoming(trip.NotificationDays)).ToList();
-            var overdue = trip.Tasks.Where(t => t.IsOverdue()).ToList();
+            // --- Автоматическое уведомление при запуске, если есть задачи со сроками ---
+            var upcoming = trip.Tasks.Where(t => t.IsUpcoming(trip.NotificationDays)).ToList(); // Задачи, у которых срок наступит скоро
+            var overdue = trip.Tasks.Where(t => t.IsOverdue()).ToList();                        // Просроченные задачи
 
             if (upcoming.Count > 0 || overdue.Count > 0)
             {
@@ -39,10 +40,12 @@ namespace lab_1
 
                 if (upcoming.Count > 0)
                 {
+                    // Список задач, срок которых близко
                     message += "Скоро истекают:\n" + string.Join("\n", upcoming.Select(t => $"- {t.Description} (до {t.DueDate.ToShortDateString()})")) + "\n\n";
                 }
                 if (overdue.Count > 0)
                 {
+                    // Список просроченных задач
                     message += "Просрочены:\n" + string.Join("\n", overdue.Select(t => $"- {t.Description} (до {t.DueDate.ToShortDateString()})"));
                 }
 
@@ -52,6 +55,7 @@ namespace lab_1
 
         private void CreateControls()
         {
+            // --- Кнопка: Добавить расход ---
             addExpenseButton = new Button
             {
                 Location = new System.Drawing.Point(10, 20),
@@ -60,34 +64,42 @@ namespace lab_1
             };
             addExpenseButton.Click += (sender, e) =>
             {
+                // Ввод описания расхода через стандартный InputBox
                 var input = Microsoft.VisualBasic.Interaction.InputBox("Описание расхода:", "Добавить расход", "");
                 if (!string.IsNullOrWhiteSpace(input))
                 {
+                    // Ввод суммы расхода
                     var amountStr = Microsoft.VisualBasic.Interaction.InputBox("Сумма:", "Добавить расход", "0");
                     if (decimal.TryParse(amountStr, out decimal amount))
                     {
+                        // Проверка: сумма не должна быть отрицательной
                         if (amount < 0)
                         {
                             MessageBox.Show("Сумма не может быть отрицательной!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                             return;
                         }
 
+                        // Проверка: нельзя превысить общий бюджет поездки
                         if (trip.CalculateTotalExpenses() + amount > trip.Budget)
                         {
                             MessageBox.Show("Невозможно добавить расход — превышен бюджет!", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                             return;
                         }
 
+                        // Всё ок — создаём расход и добавляем в поездку (покажется подтверждение)
                         var expense = new Expense(input, amount);
                         trip.AddExpense(expense);
                     }
                     else
                     {
+                        // Некорректный ввод суммы (не число)
                         MessageBox.Show("Неверный формат суммы!");
                     }
                 }
+                // Если описание пустое — просто закрываем диалог без действий
             };
 
+            // --- Кнопка: Показать детали поездки (бюджет, расходы, остаток) ---
             displayDetailsButton = new Button
             {
                 Location = new System.Drawing.Point(140, 20),
@@ -96,13 +108,13 @@ namespace lab_1
             };
             displayDetailsButton.Click += (sender, e) =>
             {
-                trip.DisplayTripDetails();
+                trip.DisplayTripDetails(); // Показываем сводку через MessageBox
             };
 
             this.Controls.Add(addExpenseButton);
             this.Controls.Add(displayDetailsButton);
 
-            // Кнопка "Добавить задачу"
+            // --- Кнопка: Добавить задачу со сроком ---
             var addTaskButton = new Button
             {
                 Location = new System.Drawing.Point(10, 60),
@@ -111,23 +123,27 @@ namespace lab_1
             };
             addTaskButton.Click += (sender, e) =>
             {
+                // Ввод описания задачи
                 var description = Microsoft.VisualBasic.Interaction.InputBox("Описание задачи:", "Добавить задачу", "");
                 if (!string.IsNullOrWhiteSpace(description))
                 {
+                    // Ввод срока задачи (ожидаем дату)
                     var dateInput = Microsoft.VisualBasic.Interaction.InputBox("Срок (дд.мм.гггг):", "Добавить задачу", DateTime.Now.AddDays(3).ToShortDateString());
                     if (DateTime.TryParse(dateInput, out DateTime dueDate))
                     {
+                        // Добавляем задачу в список
                         trip.Tasks.Add(new TaskReminder(description, dueDate));
                         MessageBox.Show("Задача добавлена!");
                     }
                     else
                     {
+                        // Некорректная дата
                         MessageBox.Show("Некорректная дата.");
                     }
                 }
             };
 
-            // Кнопка "Проверить задачи"
+            // --- Кнопка: Проверить задачи ---
             var checkTasksButton = new Button
             {
                 Location = new System.Drawing.Point(140, 60),
@@ -136,28 +152,15 @@ namespace lab_1
             };
             checkTasksButton.Click += (sender, e) =>
             {
-                //var upcoming = trip.Tasks.Where(t => t.IsUpcoming(trip.NotificationDays)).ToList();
-                //var overdue = trip.Tasks.Where(t => t.IsOverdue()).ToList();
-
-                //string message = "";
-                //if (upcoming.Count > 0)
-                //{
-                //    message += "Скоро истекают:\n" + string.Join("\n", upcoming.Select(t => $"- {t.Description} (до {t.DueDate.ToShortDateString()})")) + "\n\n";
-                //}
-                //if (overdue.Count > 0)
-                //{
-                //    message += "Просрочены:\n" + string.Join("\n", overdue.Select(t => $"- {t.Description} (до {t.DueDate.ToShortDateString()})"));
-                //}
-                //if (string.IsNullOrWhiteSpace(message)) message = "Нет задач со сроками!";
-
-                //MessageBox.Show(message, "Уведомления о задачах", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 if (trip.Tasks.Count == 0)
                 {
+                    // Если задач нет — говорим об этом
                     MessageBox.Show("Нет добавленных задач.", "Уведомления о задачах", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
+                // Формируем перечень всех задач с пометками статуса
                 string message = "Все задачи:\n";
 
                 foreach (var task in trip.Tasks)
@@ -177,8 +180,7 @@ namespace lab_1
             this.Controls.Add(addTaskButton);
             this.Controls.Add(checkTasksButton);
 
-
-            // Кнопка "Настроить уведомления"
+            // --- Кнопка: Настроить уведомления (за сколько дней предупреждать) ---
             var settingsButton = new Button
             {
                 Location = new System.Drawing.Point(10, 100),
@@ -188,12 +190,14 @@ namespace lab_1
 
             settingsButton.Click += (sender, e) =>
             {
+                // Показываем текущее значение и просим ввести новое
                 string prompt = $"Текущее значение: {trip.NotificationDays} дней\n\nВведите новое значение:";
                 var input = Microsoft.VisualBasic.Interaction.InputBox(prompt, "Настройка уведомлений", trip.NotificationDays.ToString());
 
+                // Проверяем, что введено целое неотрицательное число
                 if (int.TryParse(input, out int days) && days >= 0)
                 {
-                    trip.NotificationDays = days;
+                    trip.NotificationDays = days; // Сохраняем настройку в объекте поездки
                     MessageBox.Show($"Уведомления настроены: за {days} дней до срока.", "Готово");
                 }
                 else
@@ -204,9 +208,7 @@ namespace lab_1
 
             this.Controls.Add(settingsButton);
 
-
-
-            // Кнопка "Сбросить данные"
+            // --- Кнопка: Сбросить данные (расходы, задачи, настройку уведомлений и файлы) ---
             var resetDataButton = new Button
             {
                 Location = new System.Drawing.Point(10, 140),
@@ -215,14 +217,16 @@ namespace lab_1
             };
             resetDataButton.Click += (sender, e) =>
             {
+                // Подтверждение действия
                 var confirm = MessageBox.Show("Вы уверены, что хотите сбросить все данные?", "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (confirm == DialogResult.Yes)
                 {
+                    // Чистим всё в памяти
                     trip.Expenses.Clear();
                     trip.Tasks.Clear();
-                    trip.NotificationDays = 3;
+                    trip.NotificationDays = 3; // Возвращаем значение по умолчанию
 
-                    // Удаляем файлы, если они существуют
+                    // Удаляем файлы сохранений, если они есть
                     if (System.IO.File.Exists("expenses.txt"))
                         System.IO.File.Delete("expenses.txt");
 
@@ -234,7 +238,6 @@ namespace lab_1
             };
 
             this.Controls.Add(resetDataButton);
-
         }
     }
 

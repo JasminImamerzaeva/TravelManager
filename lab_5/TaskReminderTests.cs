@@ -1,91 +1,90 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using lab_1;
+﻿using lab_1;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
 
 namespace lab_5
 {
+    /// <summary>
+    /// Юнит-тесты для класса TaskReminder (логика дат/форматов).
+    /// </summary>
     [TestClass]
     public class TaskReminderTests
     {
         [TestMethod]
         public void IsUpcoming_ShouldReturnTrueIfWithinRange()
         {
-            // Arrange
+            // Arrange: дедлайн через 2 дня
             var task = new TaskReminder("Сдать документы", DateTime.Now.AddDays(2));
 
-            // Act
+            // Act: порог уведомления 3 дня
             bool result = task.IsUpcoming(3);
 
-            // Assert
+            // Assert: должно считаться «скоро»
             Assert.IsTrue(result, "Ожидалось, что задача попадёт в список предстоящих.");
         }
 
         [TestMethod]
         public void IsUpcoming_ShouldReturnFalseIfOutsideRange()
         {
-            // Arrange
+            // Arrange: дедлайн далеко — через 10 дней
             var task = new TaskReminder("Подготовить маршрут", DateTime.Now.AddDays(10));
 
-            // Act
+            // Act: порог уведомления 3 дня
             bool result = task.IsUpcoming(3);
 
-            // Assert
+            // Assert: не «скоро»
             Assert.IsFalse(result, "Ожидалось, что задача не попадёт в список предстоящих.");
         }
 
         [TestMethod]
         public void IsOverdue_ShouldReturnTrueIfPastDeadline()
         {
-            // Arrange
+            // Arrange: дедлайн был вчера
             var task = new TaskReminder("Оплатить тур", DateTime.Now.AddDays(-1));
 
             // Act
             bool result = task.IsOverdue();
 
-            // Assert
+            // Assert: просрочено
             Assert.IsTrue(result, "Ожидалось, что задача будет просрочена.");
         }
 
         [TestMethod]
         public void IsOverdue_ShouldReturnFalseIfDeadlineInFuture()
         {
-            // Arrange
+            // Arrange: дедлайн впереди — через 5 дней
             var task = new TaskReminder("Забронировать отель", DateTime.Now.AddDays(5));
 
             // Act
             bool result = task.IsOverdue();
 
-            // Assert
+            // Assert: не просрочено
             Assert.IsFalse(result, "Ожидалось, что задача не будет просрочена.");
         }
 
         [TestMethod]
         public void ToString_ShouldReturnCorrectFormat()
         {
-            // Arrange
+            // Arrange: фиксированная дата, чтобы тест был детерминированным
             var task = new TaskReminder("Купить билеты", new DateTime(2025, 12, 15));
 
-            // Act
+            // Act: строковое представление (описание|дд.ММ.гггг)
             string result = task.ToString();
 
-            // Assert
+            // Assert: формат точный
             Assert.AreEqual("Купить билеты|15.12.2025", result, "Строковое представление задачи некорректно.");
         }
 
         [TestMethod]
         public void FromString_ShouldCreateCorrectTaskReminder()
         {
-            // Arrange
-            string input = "Собрать чемодан|2025-11-01";
+            // Arrange: входная строка (описание|дата)
+            string input = "Собрать чемодан|2025-11-01"; // DateTime.Parse поддерживает ISO-формат
 
-            // Act
+            // Act: восстановление объекта из строки
             TaskReminder task = TaskReminder.FromString(input);
 
-            // Assert
+            // Assert: поля разобрались правильно
             Assert.AreEqual("Собрать чемодан", task.Description);
             Assert.AreEqual(new DateTime(2025, 11, 1), task.DueDate);
         }

@@ -17,12 +17,12 @@ namespace lab_1
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            var trip = new Trip("Париж", DateTime.Now, DateTime.Now.AddDays(5), 50000m);
-            trip.LoadData(); // <--- загружаем
+            var trip = new Trip("Париж", DateTime.Now, DateTime.Now.AddDays(5), 50000m); // Создаём поездку: пункт назначения, даты, общий бюджет.
+            trip.LoadData(); // Загружаем расходы и задачи из файлов перед запуском формы.
 
-            Application.ApplicationExit += (s, e) => trip.SaveData(); // <--- сохраняем на выходе
+            Application.ApplicationExit += (s, e) => trip.SaveData();  // При закрытии приложения сохраняем текущие данные (расходы, задачи, настройки уведомлений).
 
-            Application.Run(new TripForm(trip));
+            Application.Run(new TripForm(trip)); // Передаём объект поездки в форму
         }
 
     }
